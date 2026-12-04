@@ -108,3 +108,8 @@ There is deliberately no claim of an atomic transaction spanning registry insert
 Run `python3 scripts/verify_red6.py` for repeatable Docker restart evidence. It uses a new project and synthetic secrets, real Windmill jobs and private HTTP, and **simulated Linear responses**. It records state and pending checkpoint, recreates DB/API/intake/Windmill containers with retained volumes, compares both snapshots, and runs another authenticated duplicate. It also runs all database and approval regressions. This proves the tested local interruption boundary, not arbitrary crash recovery or a live credentialed Linear integration.
 
 Rollback keeps the additive table, Windmill database and all named volumes intact. Stop the new services and run the previous compatible API; existing `draft-review-v1` checkpoints remain compatible. The previous API ignores intake metadata. Do not drop roles/databases/schema or rotate credentials as an implicit rollback. See [deployment](../development/deployment.md) for privileged migration ownership and the separate Windmill database.
+
+
+## Generic project registry extension
+
+The v2 registry is the project-independent control plane. The RED-5-specific v1 endpoint and connector are retained only as compatibility examples, not defaults for other projects. See [registry architecture and security](../platform/project-registry.md) for ownership, token/credential references, principal-scoped access, approval binding, migration and limitations; [generic onboarding](../projects/generic-onboarding.md) is authoritative for new project setup. Existing pilot instructions and historical test evidence still apply to the unchanged pilot path.

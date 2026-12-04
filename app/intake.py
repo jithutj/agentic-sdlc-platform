@@ -1,4 +1,4 @@
-"""Fail-closed service identity and durable A1 intake. No approval authority."""
+"""Legacy RED-6 pilot compatibility adapter. Generic control plane is project_api."""
 import hmac
 import os
 import re
@@ -67,7 +67,9 @@ def intake(task: IntakeTask, idempotency_key: str | None = Header(default=None))
         scope = trusted_scope()
         lookup(os.environ.get("LINEAR_READ_API_KEY", ""), scope)
         with open_workflows() as workflows:
-            return workflows.intake(task.model_dump(), idempotency_key, scope)
+            from windmill.red5_linear_dispatch import OBJECTIVE, EXECUTION_PLAN, QA_PLAN
+            return workflows.intake(task.model_dump(), idempotency_key, scope,
+                                    planning={'objective': OBJECTIVE, 'execution_plan': EXECUTION_PLAN, 'qa_plan': QA_PLAN})
     except ScopeDenied:
         raise HTTPException(403, "Pilot scope denied") from None
     except WorkflowConflict:

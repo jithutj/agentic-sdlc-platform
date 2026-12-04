@@ -1,5 +1,7 @@
 # Quickstart: local Docker stack and manual RED-5 dry-run
 
+This guide configures the preserved pilot only. For another project, use [generic registry onboarding](projects/generic-onboarding.md); do not substitute project IDs into the pilot connector.
+
 Follow this guide once to configure the local stack, a read-only Linear key and Windmill. Afterward, use [Daily startup](#daily-startup). Commands run from the repository directory containing `compose.yaml`. No Python virtual environment is needed for the stack or preflight.
 
 Success means a manual Windmill run returns `awaiting_human_review` with a persisted LangGraph checkpoint. It does not execute Codex, change the website repository, write to Linear/GitHub, approve work or deploy production services. Keep this stack on localhost.
@@ -15,7 +17,7 @@ Success means a manual Windmill run returns `awaiting_human_review` with a persi
   ```
 
   Install Docker Desktop for Windows using [Docker's WSL2 setup](https://docs.docker.com/desktop/features/wsl/). In Docker Desktop, enable **Settings > General > Use the WSL 2 based engine** and the Ubuntu distribution under **Settings > Resources > WSL Integration**. Run the remaining commands inside Ubuntu. Skip installation when your existing WSL2/Docker environment already works.
-- **Linux:** install Docker Engine and the Compose plugin, or use an existing working local Docker installation. Use Compose v2 or later.
+- **Linux:** install Docker Engine and the Compose plugin, or use an existing working local Docker installation. Use Compose v2.24 or later (optional project env-file support).
 - Keep the checkout in the Linux filesystem, such as `~/www/personal/agentic-sdlc-starter`, rather than `/mnt/c/...`. Install Python 3 if unavailable. Allow roughly 4 CPUs, 8 GiB RAM and 20 GiB free disk for development; these are planning allowances, not measured minimums.
 
 Verify all three commands work, including Docker's **Server** section:

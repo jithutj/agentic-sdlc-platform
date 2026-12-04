@@ -47,3 +47,8 @@ The legacy API joins only its own loopback publishing bridge and the platform da
 `workflow.intake_events` is immutable to the runtime role except INSERT. A database lock and unique event/key constraints prevent duplicate runs; changed payload or trusted identity conflicts fail closed. Registry data is traceability/idempotency metadata, not a complete authenticated audit trail. Token sharing does not identify a particular human. Requests that fail after registration may need operator recovery; retries never manufacture approvals or overwrite checkpoints.
 
 The [test overlay](../../compose.integration.yaml) intentionally substitutes synthetic Linear data. Use it only with generated synthetic secrets and a new Compose project through [the verification harness](../../scripts/verify_red6.py). Never apply it to an existing stack or real credentials. The normal runtime image does not include test helpers. Infrastructure health, successful dry-runs and pinned versions do not establish production readiness or security certification.
+
+
+## Generic project registry extension
+
+The v2 registry is the project-independent control plane. The RED-5-specific v1 endpoint and connector are retained only as compatibility examples, not defaults for other projects. See [registry architecture and security](../platform/project-registry.md) for ownership, token/credential references, principal-scoped access, approval binding, migration and limitations; [generic onboarding](../projects/generic-onboarding.md) is authoritative for new project setup. Existing pilot instructions and historical test evidence still apply to the unchanged pilot path.

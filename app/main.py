@@ -15,6 +15,8 @@ from .workflow_store import (WorkflowConflict, WorkflowStateError, open_workflow
                              preview, preview_analysis)
 
 app = FastAPI(title="Agentic SDLC — Local Read/Draft Starter", version="0.1.0")
+from .project_api import router as project_router
+app.include_router(project_router)
 app.include_router(router)
 app.add_middleware(AnalysisBodyLimit)
 
@@ -24,7 +26,8 @@ async def listener_boundary(request, call_next):
     # The same application serves two listeners. Windmill cannot reach the
     # localhost compatibility service or invoke its unauthenticated routes.
     if (os.environ.get("LOCAL_DEMO_ROUTES", "true") != "true"
-            and request.url.path not in ("/health", "/db-health", "/v1/intake")):
+            and request.url.path not in ("/health", "/db-health", "/v1/intake")
+            and not request.url.path.startswith("/v2/")):
         return JSONResponse(status_code=404, content={"detail": "Not Found"})
     if request.url.path == "/v1/intake":
         from .intake import authenticate
@@ -40,12 +43,19 @@ async def listener_boundary(request, call_next):
                 return JSONResponse(status_code=413, content={"detail": "Intake too large"})
             body.extend(chunk)
         request._body = bytes(body)
+    if request.url.path.startswith('/v2/'):
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 32768:
+                return JSONResponse(status_code=413, content={'detail': 'Request too large'})
+            body.extend(chunk)
+        request._body = bytes(body)
     return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation(request, error):
-    if request.url.path == "/v1/intake":
+    if request.url.path.startswith("/v2/") or request.url.path == "/v1/intake":
         return JSONResponse(status_code=422, content={"detail": "Invalid intake task"})
     if request.url.path == "/analysis":
         return JSONResponse(status_code=422, content={"status": "invalid_analysis_request"})

@@ -50,3 +50,8 @@ The platform event registry, not Windmill job IDs, owns agent run identity. A su
 - Planned: live credentialed Linear acceptance, signed event origins, general tenancy, independent approval issuer, isolated Codex runner, scoped RAG, GitHub integration and all external writes.
 
 Earlier OpenHands runner guidance and instructions to deploy Windmill as an unrelated stack are superseded by this architecture and the [decision record](../decisions/0001-windmill.md). RED-6 originally branched from `c679d1d`; the branch now also incorporates Task 004 from `main` at `98256a4`. The analyst remains mock-only and unavailable through the private intake listener.
+
+
+## Generic project registry extension
+
+The v2 registry is the project-independent control plane. The RED-5-specific v1 endpoint and connector are retained only as compatibility examples, not defaults for other projects. See [registry architecture and security](../platform/project-registry.md) for ownership, token/credential references, principal-scoped access, approval binding, migration and limitations; [generic onboarding](../projects/generic-onboarding.md) is authoritative for new project setup. Existing pilot instructions and historical test evidence still apply to the unchanged pilot path.

@@ -2,6 +2,10 @@
 
 **Scope:** Local A0/A1 platform using Windmill Community, FastAPI, LangGraph OSS and PostgreSQL/pgvector. Task 004 provides a bounded, mock-only Requirements Analyst through localhost `/analysis`. RED-6 adds authenticated, project-bound intake and a manual read-only Linear connector to the existing durable draft/review workflow. Codex CLI execution, RAG, GitHub integration and production isolation remain planned. No HTTP approval/resume endpoint exists. See [validation evidence](docs/development/red6-validation.md) for tested versus simulated behavior.
 
+**Registry validation:** [local test evidence and limits](docs/development/project-registry-validation.md).
+
+**New projects:** [Generic project onboarding](docs/projects/generic-onboarding.md) and [registry architecture](docs/platform/project-registry.md).
+
 **Start here: [Docker/WSL2 quickstart and manual RED-5 setup](docs/quickstart.md).** It covers first-time setup, Linear credentials, all six Windmill variables, script import, safe preflight, expected output and daily startup.
 
 ## Local runtime
