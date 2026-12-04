@@ -187,9 +187,13 @@ class PersistentWorkflows:
             identity = self._identity(task.project_id, task.run_id, thread_id)
             return public_state(self._snapshot(identity).values)
 
-    def intake(self, payload: dict, idempotency_key: str, scope: dict) -> dict:
+    def intake(self, payload: dict, idempotency_key: str, scope: dict, planning: dict | None = None) -> dict:
         """One durable pilot event; retries read state and never resume the graph."""
-        from windmill.red5_linear_dispatch import OBJECTIVE, EXECUTION_PLAN, QA_PLAN
+        planning = planning or {'objective': 'Plan: Prepare a scoped local draft. QA: Keep Codex execution and repository changes disabled.',
+                                'execution_plan': ['Prepare a scoped local draft.'],
+                                'qa_plan': ['Independent review required.']}
+        OBJECTIVE = planning['objective']
+        EXECUTION_PLAN, QA_PLAN = planning['execution_plan'], planning['qa_plan']
         payload_digest = digest({"task": payload, "scope": scope, "planning_artifact": OBJECTIVE})
         project_id, issue_id = payload["project_id"], payload["issue_id"]
         # Lock the event, not a caller-selected key: fresh keys cannot create

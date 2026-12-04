@@ -2,6 +2,8 @@
 # scripts/verify_red6.py creates those automatically. Never use with real keys.
 services:
   intake:
+    # Never load operator-managed project credentials into synthetic test stacks.
+    env_file: !reset []
     build:
       target: test
     command: ["python", "/srv/tests/intake_fixture.py"]

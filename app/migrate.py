@@ -79,6 +79,8 @@ def migrate():
                 GRANT SELECT, INSERT, UPDATE ON workflow.checkpoints,
                     workflow.checkpoint_blobs, workflow.checkpoint_writes TO sdlc_app
             """)
+            from .project_schema import setup
+            setup(connection)
         finally:
             connection.execute("SELECT pg_advisory_unlock(3003001)")
 

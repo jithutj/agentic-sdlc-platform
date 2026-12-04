@@ -27,7 +27,8 @@ def main():
     project = "red6-verify-" + uuid4().hex[:10]
     api_port, wm_port = free_port(), free_port()
     values = {key: secrets.token_hex(32) for key in (
-        "POSTGRES_PASSWORD", "DB_PASSWORD", "WINDMILL_DB_PASSWORD", "PILOT_INTAKE_TOKEN")}
+        "POSTGRES_PASSWORD", "DB_PASSWORD", "WINDMILL_DB_PASSWORD", "PILOT_INTAKE_TOKEN",
+        "REGISTRY_DB_PASSWORD", "REGISTRY_ADMIN_TOKEN")}
     values.update(API_PORT=str(api_port), WINDMILL_PORT=str(wm_port), POSTGRES_DB="agentic_sdlc")
     environment = dict(os.environ, **values)
     descriptor, filename = tempfile.mkstemp(prefix=project + "-", suffix=".env")

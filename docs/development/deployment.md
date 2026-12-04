@@ -77,3 +77,8 @@ To stop locally, run `docker compose stop`. To roll back platform code, stop new
 - Docker unavailable: Python preview/unit tests remain available. Report missing Docker checks as blocked, never passed.
 
 See [validation evidence](red6-validation.md) for actual executed checks and remaining gates.
+
+
+## Generic project registry extension
+
+The v2 registry is the project-independent control plane. The RED-5-specific v1 endpoint and connector are retained only as compatibility examples, not defaults for other projects. See [registry architecture and security](../platform/project-registry.md) for ownership, token/credential references, principal-scoped access, approval binding, migration and limitations; [generic onboarding](../projects/generic-onboarding.md) is authoritative for new project setup. Existing pilot instructions and historical test evidence still apply to the unchanged pilot path.

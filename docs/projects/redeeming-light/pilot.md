@@ -29,3 +29,7 @@ See [validation evidence](../../development/red6-validation.md) for actual resul
 The SOURCE package names `RL-CONTEXT-001 v2.0`, `AI-PLATFORM-CONTEXT-001 v1.0` and `AI-SEC-001 v1.0`. Their bodies were not available for verification; they are not evidence or permission. Their owners should reconcile the chosen Windmill/FastAPI/LangGraph/PostgreSQL/Codex split, local-only service-token pilot, exact project binding, independent approval gate, persistence and security limitations. Do not assume undocumented requirements or revise those sources without authorization.
 
 The read RED-6 issue still describes separate ZIP artifacts and historic mocked results. A future authorized revision should link the consolidated repository, decision record and new evidence, preserving historical claims as history. RED-5 should continue to distinguish planning from delivered/QA-approved code. No remote issue or project document was changed in this task.
+
+The original connector and v1 route remain regression fixtures. New projects use the [generic registry onboarding](../generic-onboarding.md), without changing the RED-5 allowlist or sharing its credentials.
+
+The existing pilot also has a separately scoped [generic v2 onboarding record](generic-onboarding.md). It preserves the original v1 project ID, workspace, events and checkpoints.

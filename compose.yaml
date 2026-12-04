@@ -72,6 +72,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-agentic_sdlc}
       DB_USER: postgres
+      REGISTRY_DB_PASSWORD: ${REGISTRY_DB_PASSWORD:-}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     networks: [database]
     depends_on:
@@ -90,6 +91,8 @@ services:
       target: test
     environment:
       <<: *database_environment
+      REGISTRY_DB_PASSWORD: ${REGISTRY_DB_PASSWORD:-}
+      REGISTRY_ADMIN_TOKEN: ${REGISTRY_ADMIN_TOKEN:-}
       RUN_DB_INTEGRATION: "1"
       RUN_WORKFLOW_INTEGRATION: "1"
       # Test-only approval fixtures use a separate admin connection, never the API.
@@ -114,6 +117,9 @@ services:
   # Same FastAPI application/image; only authenticated intake and probes enabled.
   # No host port. The localhost compatibility listener shares no worker network.
   intake:
+    env_file:
+      - path: .env.projects
+        required: false
     build:
       context: .
       target: runtime
@@ -121,6 +127,8 @@ services:
     environment:
       <<: *database_environment
       LOCAL_DEMO_ROUTES: "false"
+      REGISTRY_DB_PASSWORD: ${REGISTRY_DB_PASSWORD:-}
+      REGISTRY_ADMIN_TOKEN: ${REGISTRY_ADMIN_TOKEN:-}
       PILOT_INTAKE_TOKEN: ${PILOT_INTAKE_TOKEN:?Set PILOT_INTAKE_TOKEN}
       LINEAR_READ_API_KEY: ${LINEAR_READ_API_KEY:-}
       PILOT_LINEAR_WORKSPACE_ID: ${PILOT_LINEAR_WORKSPACE_ID:-}
