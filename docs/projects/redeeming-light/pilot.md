@@ -22,7 +22,7 @@ The intake contract requires `project_id`, `issue_id`, `repository` and a bounde
 
 Run `python3 scripts/verify_red6.py` from repository root for a new isolated Docker project with synthetic secrets. It uses the real connector, Windmill worker, HTTP intake, PostgreSQL and LangGraph, while replacing only Linear responses in explicitly test-only code. This does not validate the live runtime credential, Linear API compatibility or production isolation.
 
-See [validation evidence](../../development/red6-validation.md) for actual results. A live handoff requires the operator-managed read-only credential and normal-stack configuration. No live success or RED-5 completion is claimed by offline tests. Human approval issuance and isolated Codex execution remain unimplemented.
+See [validation evidence](../../development/red6-validation.md) for actual results. A live handoff requires the operator-managed read-only credential and normal-stack configuration. No live success or RED-5 completion is claimed by offline tests. The separate [local human approval service](../../approval-quickstart.md) now supports explicitly scoped generic planning runs; this original v1 pilot is not implicitly enrolled. Isolated Codex execution remains unimplemented.
 
 ## Project source revisions needed later
 

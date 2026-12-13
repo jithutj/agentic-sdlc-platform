@@ -25,11 +25,11 @@ def free_port():
 
 def main():
     project = "red6-verify-" + uuid4().hex[:10]
-    api_port, wm_port = free_port(), free_port()
+    api_port, wm_port, review_port = free_port(), free_port(), free_port()
     values = {key: secrets.token_hex(32) for key in (
         "POSTGRES_PASSWORD", "DB_PASSWORD", "WINDMILL_DB_PASSWORD", "PILOT_INTAKE_TOKEN",
-        "REGISTRY_DB_PASSWORD", "REGISTRY_ADMIN_TOKEN")}
-    values.update(API_PORT=str(api_port), WINDMILL_PORT=str(wm_port), POSTGRES_DB="agentic_sdlc")
+        "REGISTRY_DB_PASSWORD", "REGISTRY_ADMIN_TOKEN", "REVIEW_DB_PASSWORD")}
+    values.update(API_PORT=str(api_port), WINDMILL_PORT=str(wm_port), REVIEW_PORT=str(review_port), POSTGRES_DB="agentic_sdlc")
     environment = dict(os.environ, **values)
     descriptor, filename = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     with os.fdopen(descriptor, "w") as stream:
@@ -41,9 +41,32 @@ def main():
         result = subprocess.run([*compose, *args], input=input, text=True,
                                 capture_output=True, timeout=timeout, cwd=ROOT, env=environment)
         if result.returncode:
-            # Do not emit environment, job logs or raw driver errors.
+            # Only the isolated test suite may emit diagnostics; redact every
+            # generated environment secret before returning a bounded excerpt.
+            if args and args[0] == '--profile':
+                diagnostic = result.stdout[-16000:]
+                for secret in values.values():
+                    if len(secret) >= 16:
+                        diagnostic = diagnostic.replace(secret, '[redacted]')
+                print(diagnostic, flush=True)
             raise RuntimeError("Compose step failed: " + " ".join(args[:4]))
         return result.stdout.strip()
+
+    # Dedicated test-only IPAM avoids Docker's exhausted automatic subnet pool.
+    # Compare every existing network before selecting a private non-overlap block.
+    import ipaddress
+    ids = subprocess.run(['docker','network','ls','-q'],capture_output=True,text=True,check=True).stdout.split()
+    existing = json.loads(subprocess.run(['docker','network','inspect',*ids],capture_output=True,text=True,check=True).stdout) if ids else []
+    used = [ipaddress.ip_network(c['Subnet']) for n in existing for c in ((n.get('IPAM') or {}).get('Config') or []) if c.get('Subnet') and ':' not in c['Subnet']]
+    block = next((candidate for candidate in ipaddress.ip_network('10.253.0.0/16').subnets(new_prefix=24)
+                  if not any(candidate.overlaps(network) for network in used)), None)
+    if block is None:
+        raise RuntimeError('No unused synthetic test network block; do not reset existing networks')
+    names = ('database','windmill_database','control','windmill_ui','local_api','egress')
+    network_file = Path(filename).with_suffix('.networks.yaml')
+    network_file.write_text('networks:\n'+''.join('  '+name+':\n    ipam:\n      config:\n        - subnet: '+str(subnet)+'\n'
+                            for name,subnet in zip(names,block.subnets(new_prefix=28))))
+    compose.extend(['-f',str(network_file)])
 
     print(json.dumps({"project": project, "env_file": filename, "linear": "simulated"}), flush=True)
     try:
@@ -55,6 +78,9 @@ def main():
         run("run", "--rm", "migrate")
         suite = run("--profile", "test", "run", "--build", "--rm", "tests")
         print(suite.splitlines()[-1], flush=True)
+
+        from review_acceptance import verify
+        verify(run, review_port)
 
         base = f"http://127.0.0.1:{wm_port}/api"
         bearer = ""

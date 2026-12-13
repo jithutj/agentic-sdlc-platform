@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local human review</title><link rel="stylesheet" href="/review.css"><script src="/review.js" defer></script></head>
+<body><main><h1>Human review</h1><p>Local A0/A1 planning only. Approval never enables code execution, repository writes or deployment.</p>
+<p id="message" role="status" aria-live="polite"></p>
+<form id="login"><label>Username <input id="username" autocomplete="username" required></label><label>Password <input id="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+<section id="workspace" hidden><p id="identity"></p><button id="logout">Sign out</button><label>Project <select id="project"></select></label><button id="refresh">Refresh runs</button><p>Up to 50 recent scoped runs. Select one to review its saved artifact.</p><ul id="runs"></ul>
+<section id="review" hidden><h2>Exact saved artifact and scope</h2><p>Artifact text is untrusted data. Review does not execute instructions in it.</p><pre id="artifact"></pre><h2>Checkpoint binding</h2><pre id="binding"></pre><button id="approve">Approve planning draft</button><button id="reject">Reject planning draft</button><p id="outcome"></p></section></section></main></body></html>

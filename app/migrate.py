@@ -81,6 +81,8 @@ def migrate():
             """)
             from .project_schema import setup
             setup(connection)
+            from .review_schema import setup as setup_reviews
+            setup_reviews(connection)
         finally:
             connection.execute("SELECT pg_advisory_unlock(3003001)")
 

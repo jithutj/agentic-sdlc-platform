@@ -1,4 +1,4 @@
-"""Trusted in-process workflow boundary. No HTTP approval, lookup or resume API."""
+"""Checkpoint authority shared by intake and the independent human review service."""
 from contextlib import contextmanager
 import hashlib
 import json
@@ -40,6 +40,11 @@ class WorkflowStateError(Exception):
 def digest(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      ensure_ascii=False).encode()).hexdigest()
+
+
+def artifact_digest(state):
+    """Digest the exact displayed artifact, independently of lifecycle metadata."""
+    return digest({key: state.get(key) for key in ('objective', 'draft', 'requirements')})
 
 
 def initial_state(task: Task, thread_id: str) -> dict:
@@ -265,17 +270,58 @@ class PersistentWorkflows:
             checkpoint_id = snapshot.config["configurable"]["checkpoint_id"]
             # Atomic INSERT reserves the one-use approval before execution. A crash
             # after reservation fails closed: a new approval is required, not replay.
-            claimed = self.connection.execute(
-                "INSERT INTO workflow.approval_uses (approval_id) "
-                "SELECT approval_id FROM workflow.approvals "
-                "WHERE approval_id=%s AND thread_id=%s AND checkpoint_id=%s "
-                "AND state_digest=%s AND expires_at>clock_timestamp() "
-                "ON CONFLICT DO NOTHING RETURNING approval_id",
-                (approval_id, thread_id, checkpoint_id, digest(snapshot.values)),
-            ).fetchone()
-            if claimed is None:
-                raise ResumeDenied
+            with self.connection.transaction():
+                claimed = self.connection.execute(
+                    """INSERT INTO workflow.approval_uses (approval_id)
+                    SELECT a.approval_id FROM workflow.approvals a
+                    WHERE a.approval_id=%s AND a.thread_id=%s AND a.checkpoint_id=%s
+                      AND a.state_digest=%s AND a.expires_at>clock_timestamp()
+                      AND NOT EXISTS(SELECT 1 FROM workflow.approval_revocations x
+                                     WHERE x.approval_id=a.approval_id)
+                      AND (a.human_review_id IS NULL OR (current_user='sdlc_review' AND EXISTS (
+                        SELECT 1 FROM workflow.review_views v
+                        JOIN workflow.scoped_approvals b ON b.approval_id=a.approval_id
+                        JOIN workflow.reviewers h ON h.reviewer_id=v.reviewer_id
+                        JOIN workflow.reviewer_projects m ON m.reviewer_id=h.reviewer_id AND m.project_id=v.project_id
+                        JOIN workflow.projects p ON p.project_id=v.project_id
+                        JOIN workflow.run_scopes r ON r.project_id=v.project_id AND r.run_id=v.run_id
+                        JOIN workflow.review_sessions s ON s.token_digest=v.session_digest AND s.reviewer_id=h.reviewer_id
+                        WHERE v.view_id=a.human_review_id AND h.active AND m.active
+                          AND s.expires_at>clock_timestamp() AND v.expires_at>clock_timestamp()
+                          AND NOT EXISTS(SELECT 1 FROM workflow.review_session_revocations x WHERE x.token_digest=s.token_digest)
+                          AND v.project_id=%s AND v.run_id=%s AND v.thread_id=a.thread_id
+                          AND r.thread_id=a.thread_id AND r.principal_id=v.principal_id AND r.operation='draft'
+                          AND b.project_id=v.project_id AND b.principal_id=v.principal_id AND b.run_id=v.run_id
+                          AND b.operation=v.operation AND b.operation='draft'
+                          AND b.checkpoint_id=a.checkpoint_id AND v.checkpoint_id=a.checkpoint_id
+                          AND b.artifact_digest=v.artifact_digest AND v.artifact_digest=%s
+                          AND v.state_digest=a.state_digest AND b.expires_at=a.expires_at
+                          AND a.approver_id=h.subject AND b.approver_id=h.subject
+                          AND h.subject<>r.principal_id AND h.subject<>(p.config->>'owner_id')
+                      )))
+                    ON CONFLICT DO NOTHING RETURNING approval_id""",
+                    (approval_id, thread_id, checkpoint_id, digest(snapshot.values),
+                     project_id, run_id, artifact_digest(snapshot.values)),
+                ).fetchone()
+                if claimed is None:
+                    raise ResumeDenied
+                approval = self.connection.execute(
+                    'SELECT decision,human_review_id FROM workflow.approvals WHERE approval_id=%s',
+                    (approval_id,)).fetchone()
+                if approval['human_review_id'] is not None:
+                    from .review_auth import audit
+                    audit(self.connection, 'reserved', 'review-service', project_id, approval_id,
+                          run_id=run_id, thread_id=thread_id, checkpoint_id=checkpoint_id,
+                          state_digest=digest(snapshot.values), artifact_digest=artifact_digest(snapshot.values),
+                          operation='draft', decision=approval['decision'])
             graph = self._graph_for(identity["graph_version"])
-            graph.invoke(Command(resume={"approval_id": approval_id}),
+            command = {"approval_id": approval_id}
+            if approval['decision'] == 'reject':
+                command['decision'] = 'reject'
+            graph.invoke(Command(resume=command),
                          {"configurable": {"thread_id": thread_id}}, durability="sync")
-            return public_state(self._snapshot(identity).values)
+            result = public_state(self._snapshot(identity).values)
+            if approval['human_review_id'] is not None:
+                audit(self.connection, 'completed', 'review-service', project_id, approval_id,
+                      status=result['status'])
+            return result

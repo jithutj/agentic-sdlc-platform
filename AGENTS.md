@@ -10,6 +10,7 @@
 ## Architecture
 - Keep shared instructions provider-independent; provider files should be thin adapters.
 - Windmill owns triggers/connectors and job execution. FastAPI owns intake authentication, project authorization and idempotency. LangGraph owns checkpointed execution and review interrupts. Do not create competing agent state stores.
+- Human review uses the separate localhost review app, independent human sessions, explicit memberships and the existing approval/reservation gate. Keep human credentials and the review SQL login out of Windmill, intake and future agent environments.
 - Preserve the existing graph versions, checkpoints, internal approval validation and localhost `/draft` compatibility. The private integration listener must not expose unauthenticated demo routes.
 - Distinguish implemented behavior from future plans. Do not imply that policy models or draft status provide enforced approvals, persistence or tool isolation.
 - Do not add RAG, integrations or infrastructure unless the task requests them.

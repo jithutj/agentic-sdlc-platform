@@ -1,5 +1,7 @@
 # RED-6 validation and documentation change summary
 
+This is historical integration evidence from before the human approval feature. Its approval-issuer deferrals are superseded by [current human approval validation](human-approval-validation.md); original test results and scope are preserved.
+
 Date: 2026-11-23. Task branch: `feature/red-6-windmill-integration`, created directly from `main` at `c679d1d`. At the original RED-6 checkpoint, unmerged `feature/004-llm-gateway` was left untouched. It subsequently entered `main` at `98256a4` and is now preserved by the conflict-resolution merge into this task branch. Implementation and validation were local; subsequent user authorization permits committing and pushing this task branch. No PR, remote issue update or production deployment was performed.
 
 ## Integration disposition
