@@ -1,5 +1,7 @@
 # Project registry implementation evidence
 
+This is historical integration evidence from before the human approval feature. Its approval-issuer deferrals are superseded by [current human approval validation](human-approval-validation.md); original test results and scope are preserved.
+
 Work is on `feature/007-project-registry`, based on clean `037b60a`. The original `feature/007-multi-project-platform` branch was left unchanged. `archive/red6-verified` preserves RED-6 at `e24e63d`; the original RED-5 connector has no source changes. The operator authorized committing this implementation and onboarding evidence on 2026-12-04. No push, production deployment, database credential rotation or changes to unrelated repositories occurred. The separately authorized local Windmill bootstrap-password replacement is recorded below.
 
 ## Changes

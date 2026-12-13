@@ -35,9 +35,10 @@ If Docker reports permission denied or cannot connect, fix Docker Desktop integr
 ```bash
 cp -n .env.example .env
 chmod 600 .env
+python3 scripts/setup_review.py
 ```
 
-Open `.env` in your local editor. `cp -n` preserves an existing file: add missing settings manually instead of replacing it. Use a password manager to generate four independent local secrets. Use 64 random hexadecimal characters (`0–9`, `a–f`) for each to avoid Compose/URL escaping problems. Do not paste secrets into chat, source control, job arguments or logs.
+The explicit setup command adds only a missing, distinct review SQL secret for the new local review service; it creates no human account. Human sign-in and manual decisions have one separate [approval quickstart](approval-quickstart.md). Open `.env` in your local editor. `cp -n` preserves an existing file: add missing settings manually instead of replacing it. Use a password manager to generate four independent local secrets. Use 64 random hexadecimal characters (`0–9`, `a–f`) for each to avoid Compose/URL escaping problems. Do not paste secrets into chat, source control, job arguments or logs.
 
 | `.env` setting | Value to enter / source |
 | --- | --- |

@@ -73,6 +73,8 @@ services:
       DB_NAME: ${POSTGRES_DB:-agentic_sdlc}
       DB_USER: postgres
       REGISTRY_DB_PASSWORD: ${REGISTRY_DB_PASSWORD:-}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     networks: [database]
     depends_on:
@@ -92,6 +94,7 @@ services:
     environment:
       <<: *database_environment
       REGISTRY_DB_PASSWORD: ${REGISTRY_DB_PASSWORD:-}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-}
       REGISTRY_ADMIN_TOKEN: ${REGISTRY_ADMIN_TOKEN:-}
       RUN_DB_INTEGRATION: "1"
       RUN_WORKFLOW_INTEGRATION: "1"
@@ -145,6 +148,62 @@ services:
     security_opt: [no-new-privileges:true]
     pids_limit: 128
     mem_limit: 512m
+
+  # Independent human authentication and issuance; no worker/control/egress network.
+  review:
+    build:
+      context: .
+      target: runtime
+    command: ["uvicorn", "app.review_app:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log"]
+    ports:
+      - "127.0.0.1:${REVIEW_PORT:-8002}:8000"
+    networks: [database, local_api]
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-agentic_sdlc}
+      DB_USER: sdlc_review
+      DB_PASSWORD: ${REVIEW_DB_PASSWORD:-}
+      DB_CONNECT_TIMEOUT: "3"
+      WORKFLOW_PERSISTENCE: postgres
+      REVIEW_ORIGIN: http://localhost:${REVIEW_PORT:-8002}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+
+  # Explicit manual provisioning only; no server receives bootstrap credentials.
+  reviewer-admin:
+    profiles: [tools]
+    build:
+      context: .
+      target: runtime
+    entrypoint: ["python", "-m", "app.review_admin"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-agentic_sdlc}
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    networks: [database]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
 
   windmill-init:
     image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
